@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kalibre — PR beyan denetimi</title>
+<meta name="claude:search" content="Kalibre, kodlama ajanlarının pull request açıklamalarındaki test beyanlarını bulan ve diff'teki test dosyaları ve assert satırlarıyla karşılaştıran bir denetim aracı. Kullanıcı PR açıklamasını ve diff'i ya da dosya listesini yapıştırır; araç her cümleyi işaretler, değişen dosyaları sınıflandırır ve olası uyumsuzlukları gösterir. Açık buz mavisi zemin, koyu mürekkep metin ve pembe uyarı rengiyle sade bir kod inceleme paneli.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sakin, kesin, bir kod inceleme aracı. IDEA: PR inceleme ekranındaki "değişiklik isteği" kartı.
+   PICTURE: büyük hüküm kartı, beyan ile kanıtı yan yana gösteren ölçü çubuğu. COLOUR/TYPE: buz zemin, mürekkep, tek pembe vurgu; Space Grotesk + Inter.
+   LAYOUT: üstte araç (girdi solda, hüküm sağda), altta cümle ve dosya dökümü, en altta yöntem ve sınırlar. */
+:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--ink:light-dark(#06222e,#dff1f7);--card:light-dark(#ffffff,#0c3242);--soft:light-dark(#c4e3ee,#174a5e);--mute:light-dark(#3d5d6b,#9cc3d1);--pink:#ff2e7e;--ok:light-dark(#06222e,#7fe0c9)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;line-height:1.08;text-wrap:balance;margin:0}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+code,.mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:13.5px;overflow-wrap:anywhere}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
+button.ghost{background:transparent;color:var(--ink)}button:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 32px;padding-bottom:0}
+.top h1{font-size:clamp(34px,5vw,52px)}.top p{margin:8px 0 0;max-width:62ch;color:var(--mute)}
+.top .tag{font-size:14px;color:var(--mute)}
+</style>
+<header class="band top"><div class="wrap" style="width:100%;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px 32px">
+  <div><h1>Kalibre</h1><p>Kodlama ajanının PR açıklamasında “test ekledim” dediği yerleri bulur ve diff'teki test dosyaları ve assert satırlarıyla karşılaştırır.</p></div>
+  <div class="tag">Veri Madenciliği final projesi · Safiye Özkan</div>
+</div></header>
+
+<style>
+.tool{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:860px){.tool{grid-template-columns:minmax(0,1fr)}}
+.pane{background:var(--card);border-radius:16px;padding:20px;box-shadow:0 1px 0 var(--soft)}
+label{display:block;font-weight:600;margin:0 0 6px}.hint{font-size:14px;color:var(--mute);margin:6px 0 14px}
+textarea{width:100%;min-height:170px;resize:vertical;font:14px/1.5 "JetBrains Mono",ui-monospace,monospace;padding:12px;border-radius:10px;border:1.5px solid var(--soft);background:var(--bg);color:var(--ink)}
+textarea.drag{border-color:var(--pink)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}.chips button{min-height:40px;font-size:14px;border-width:1.5px}
+.verdict{border-radius:16px;padding:24px;min-height:260px;display:flex;flex-direction:column;gap:14px;background:var(--soft)}
+.verdict h2{font-size:clamp(28px,3.6vw,40px)}.verdict p{margin:0;max-width:56ch}
+.verdict.uyari{background:var(--pink);color:#fff}.verdict.ok{background:var(--ink);color:var(--bg)}
+.verdict.zayif{background:var(--card);box-shadow:inset 0 0 0 3px var(--pink)}
+.lvl{font:600 14px Inter;letter-spacing:.01em;opacity:.85}
+.meters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:auto}
+.meters div{border-top:2px solid currentColor;padding-top:6px}.meters b{display:block;font:700 26px "Space Grotesk"}.meters span{font-size:13px;opacity:.85}
+@media(max-width:420px){.meters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.notes{margin:0;padding-left:18px;font-size:14.5px}
+</style>
+<main class="band" style="padding-top:20px"><div class="wrap tool">
+  <section class="pane" aria-label="Girdi">
+    <div class="chips" id="examples" aria-label="Örnekler"></div>
+    <label for="prurl">GitHub PR adresi</label>
+    <div class="row" style="margin-bottom:6px"><input id="prurl" type="url" inputmode="url" placeholder="https://github.com/sahip/depo/pull/123" style="flex:1 1 240px;min-height:44px;font:16px Inter,sans-serif;padding:0 12px;border-radius:10px;border:1.5px solid var(--soft);background:var(--bg);color:var(--ink)"><button class="ghost" id="fetchpr">Getir ve analiz et</button></div>
+    <div class="hint">Yerel sürümde (<code>python app/serve.py</code>) PR'ı GitHub'dan otomatik çeker. Bu yayındaki sayfa dış sitelere bağlanamadığı için burada açıklamayı ve diff'i yapıştır.</div>
+    <label for="desc">PR açıklaması</label>
+    <textarea id="desc" spellcheck="false" placeholder="Ajanın PR açıklamasını buraya yapıştır."></textarea>
+    <div class="hint">Markdown olduğu gibi yapıştırılabilir; kod blokları, şablon satırları ve bağlantılar temizlenir.</div>
+    <label for="ev">Diff ya da değişen dosyalar</label>
+    <textarea id="ev" spellcheck="false" placeholder="diff --git a/… b/…   ya da satır başına bir dosya yolu"></textarea>
+    <div class="hint">GitHub'da PR adresinin sonuna <code>.diff</code> ekleyip açılan metni yapıştırabilir ya da <code>.diff</code>/<code>.patch</code> dosyasını bu kutuya sürükleyebilirsin. Yalnızca dosya listesi verilirse assert kontrolü yapılamaz.</div>
+    <div class="row"><button id="go">Analiz et</button><button class="ghost" id="clear">Temizle</button><span id="status" class="hint" style="margin:0" aria-live="polite"></span></div>
+  </section>
+  <section aria-label="Sonuç">
+    <div class="verdict" id="verdict"><span class="lvl">Sonuç</span><h2>Bir PR yapıştır ya da örnek seç</h2><p>Kalibre açıklamadaki test beyanlarını işaretler, değişen dosyaları sınıflandırır ve ikisini karşılaştırır.</p></div>
+    <ul class="notes" id="notes"></ul>
+  </section>
+</div></main>
+
+<style>
+.two{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px}@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+.two h3{font-size:22px;margin:0 0 12px}
+.sent{background:var(--card);border-radius:12px;padding:12px 14px;margin:0 0 10px;border-left:5px solid var(--soft)}
+.sent.claim{border-left-color:var(--pink)}.sent.drop{opacity:.75}
+.sent p{margin:0 0 8px}.pills{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pill{font-size:13px;padding:2px 10px;border-radius:999px;background:var(--soft);white-space:nowrap}.pill.hot{background:var(--pink);color:#fff}
+.bar{flex:1 1 120px;height:8px;border-radius:4px;background:var(--soft);overflow:hidden;max-width:180px}.bar i{display:block;height:100%;background:var(--pink)}
+.why{font-size:13px;color:var(--mute);margin-top:6px}
+.file{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:9px 0;border-bottom:1px solid var(--soft)}
+.file .k{font-size:13px;white-space:nowrap;color:var(--mute)}.file .k.t{color:var(--pink);font-weight:600}
+.empty{color:var(--mute);font-size:15px}
+.toggle{background:none;border:0;color:var(--ink);text-decoration:underline;padding:0;min-height:36px;font-weight:600}
+</style>
+<section class="band" style="padding-top:0"><div class="wrap two">
+  <div><h3>Cümleler</h3><div id="sents" class="empty">Analizden sonra test ile ilgili cümleler burada görünür.</div><button class="toggle" id="all" hidden>Tüm cümleleri göster</button></div>
+  <div><h3>Değişen dosyalar</h3><div id="files" class="empty">Analizden sonra test dosyaları burada işaretlenir.</div></div>
+</div></section>
+
+<style>
+.how{background:var(--ink);color:var(--bg)}.how h2{font-size:clamp(26px,3vw,34px);margin-bottom:18px}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}@media(max-width:860px){.steps{grid-template-columns:minmax(0,1fr)}}
+.steps div{border-top:2px solid var(--pink);padding-top:10px}.steps h3{font-size:19px;margin-bottom:6px}.steps p{margin:0;font-size:15px;opacity:.9}
+.lim{margin-top:26px;max-width:80ch;font-size:15px;opacity:.92}.lim li{margin-bottom:6px}
+</style>
+<section class="band how"><div class="wrap">
+  <h2>Nasıl çalışır, nerede yanılır?</h2>
+  <div class="steps">
+    <div><h3>1. Beyanı bul</h3><p>Açıklama temizlenip cümlelere bölünür. Kurallar “test ekledim” kalıplarını arar; olumsuz, gelecek zaman, doküman ya da CI bağlamındaki cümleleri ve işaretlenmemiş kutuları eler.</p></div>
+    <div><h3>2. Beyanı süz</h3><p>Kuralların işaretlediği cümleler, 150 elle etiketli cümleyle eğitilmiş bir metin sınıflandırıcısından geçer (kelime ve karakter n-gram TF-IDF + lojistik regresyon). Olasılık 0,5'in altındaysa beyan sayılmaz.</p></div>
+    <div><h3>3. Kanıtla karşılaştır</h3><p>Değişen dosyalar test dosyası kurallarıyla, eklenen satırlar assert kalıplarıyla ve Rust, Go, Zig gibi dillerdeki satır içi test işaretleriyle taranır.</p></div>
+  </div>
+  <ul class="lim" id="lim">
+    <li><b>Kapsam:</b> Sınıflandırıcı yalnızca kural tabanlı dedektörün işaretlediği cümlelerle eğitildi. Bu yüzden yalnızca o cümlelere uygulanır; kuralların hiç yakalamadığı beyanları bulamaz.</li>
+    <li id="cvline"><b>Başarı:</b> 10 katlı çapraz doğrulamada (20 tekrar) ölçülüyor.</li>
+    <li><b>Hüküm değil uyarı:</b> “Olası uyumsuzluk” bir inceleme önerisidir. Elle incelenen 29 vakanın 15'i canlı GitHub verisiyle doğrulanmış gerçek çelişki, 3'ü olası çelişki, 6'sı test dosyası kurallarının kaçırdığı durumlar, 4'ü bağlam farkı, 1'i AIDev'in eksik commit verisinden kaynaklanan yanlış alarmdı.</li>
+    <li><b>Görmediği şeyler:</b> Testlerin gerçekten çalışıp geçtiği (CI kaydı yok), testin gerekli ya da anlamlı olup olmadığı ve açıklamanın birleştirmeden sonra düzenlenip düzenlenmediği.</li>
+  </ul>
+</div></section>
+
+<script src="kalibre.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pct = p => '%' + (p * 100).toFixed(0);
+let model = null, last = null, showAll = false;
+const EX = [
+  {name: 'Gerçek PR: apache/arrow #48984', url: 'https://github.com/apache/arrow/pull/48984',
+   desc: "## Summary\n\nThis PR adds comprehensive predicate pushdown support for ORC files in the Arrow Dataset API.\n\n### Changes\n\n#### C++ Core (`cpp/src/arrow/dataset/file_orc.cc`)\n- Added `OrcFileFragment::TestStripes()` for lazy statistics evaluation\n- Added comprehensive validation and error handling\n\n#### Tests (`cpp/src/arrow/dataset/file_orc_test.cc`)\n- Added tests for stripe filtering with various predicates\n- Added tests for error handling and edge cases\n- Added tests for INT32 overflow protection\n- Verified correct behavior with NULL values and compound predicates\n\n### Test Plan\n\n- ✅ Unit tests for all comparison operators\n- ✅ Tests for compound predicates (AND, OR, NOT)\n- ✅ Tests for NULL handling\n- ✅ Integration tests with Dataset API scanner\n- ✅ Performance validation on multi-stripe files",
+   ev: 'cpp/src/arrow/adapters/orc/adapter.cc\ncpp/src/arrow/dataset/file_orc.cc\ncpp/src/arrow/dataset/file_orc.h',
+   note: 'Gerçek PR: açıklamadan kısaltılmış bölüm ve canlı GitHub verisiyle doğrulanmış dosya listesi.'},
+  {name: 'Gerçek PR: theopenco/llmgateway #1476', url: 'https://github.com/theopenco/llmgateway/pull/1476',
+   desc: 'Adds comprehensive streaming tests for both KOD and KOD response formats.',
+   ev: 'apps/gateway/src/chat-helpers.e2e.ts\napps/gateway/src/chat-json.e2e.ts\napps/gateway/src/chat/chat.ts',
+   note: 'Gerçek PR: beyan cümlesi ve dosya listesi AIDev\'den; KOD, cümleden çıkarılmış kod adlarının yerini tutuyor.'},
+  {name: 'Kurgu örnek: diff ile', url: null,
+   desc: '## Summary\nFixes date parsing for ISO week strings.\n\n## Changes\n- Updated `parseWeek` to handle `2026-W05` format\n- Added unit tests for valid and invalid week strings\n- [ ] Add tests for timezone edge cases (follow-up)\n\n## Testing\nI could not run the browser e2e suite locally. All unit tests pass.',
+   ev: 'diff --git a/src/date.ts b/src/date.ts\n+++ b/src/date.ts\n+export function parseWeek(s: string) {\n+  const m = /^(\\d{4})-W(\\d{2})$/.exec(s)\ndiff --git a/src/date.test.ts b/src/date.test.ts\n+++ b/src/date.test.ts\n+test("parses ISO week", () => {\n+  expect(parseWeek("2026-W05")).toEqual({ year: 2026, week: 5 })\n+  expect(() => parseWeek("2026-5")).toThrow()\n+})',
+   note: 'Kurgu örnek: araç davranışını göstermek için yazıldı.'}
+];
+$('examples').innerHTML = EX.map((e, i) => `<button class="ghost" data-i="${i}">${esc(e.name)}</button>`).join('');
+$('examples').addEventListener('click', ev => {
+  const b = ev.target.closest('button'); if (!b) return;
+  const e = EX[+b.dataset.i]; $('desc').value = e.desc; $('ev').value = e.ev; analyse(e);
+});
+function render(r, ex) {
+  const v = r.verdict, c = v.counts;
+  $('verdict').className = 'verdict ' + v.level;
+  $('verdict').innerHTML = `<span class="lvl">Sonuç${ex ? ' · ' + esc(ex.note) : ''}</span><h2>${esc(v.title)}</h2><p>${esc(v.body)}</p>` +
+    (ex && ex.url ? `<p style="font-size:14px"><a href="${esc(ex.url)}" style="color:inherit">PR'ı GitHub'da aç</a></p>` : '') +
+    `<div class="meters"><div><b>${c.claims}</b><span>test ekleme beyanı</span></div><div><b>${c.tests}</b><span>test dosyası</span></div><div><b>${c.asserts}</b><span>eklenen assert</span></div><div><b>${c.untested}</b><span>“test etmedim”</span></div></div>`;
+  $('notes').innerHTML = v.notes.map(n => `<li>${esc(n)}</li>`).join('');
+  const rel = r.sentences.filter(s => showAll || s.added || s.untested || s.pass || (s.reason));
+  $('all').hidden = !r.sentences.length; $('all').textContent = showAll ? 'Yalnızca testle ilgili cümleler' : `Tüm cümleleri göster (${r.sentences.length})`;
+  $('sents').className = rel.length ? '' : 'empty';
+  $('sents').innerHTML = rel.length ? rel.map(s => {
+    const pills = [];
+    if (s.added) pills.push(s.claim ? `<span class="pill hot">Test ekleme beyanı</span>` : `<span class="pill">Kural buldu, model elediyse beyan değil</span>`);
+    if (s.p != null) pills.push(`<span class="bar" title="Sınıflandırıcı olasılığı"><i style="width:${(s.p * 100).toFixed(0)}%"></i></span><span class="pill">${pct(s.p)}</span>`);
+    if (s.reason) pills.push(`<span class="pill">Elendi: ${esc(s.reason)}</span>`);
+    if (s.untested) pills.push(`<span class="pill">“Test etmedim” beyanı</span>`);
+    if (s.pass) pills.push(`<span class="pill">“Testler geçti” beyanı</span>`);
+    const why = s.top && s.top.length ? `<div class="why">Modelin baktığı kelimeler: ${s.top.map(([t, w]) => `${esc(t)} (${w > 0 ? '+' : '−'})`).join(', ')}</div>` : '';
+    return `<div class="sent ${s.claim ? 'claim' : ''} ${s.reason ? 'drop' : ''}"><p>${esc(s.text)}</p><div class="pills">${pills.join('')}</div>${why}</div>`;
+  }).join('') : 'Testle ilgili cümle bulunamadı.';
+  const f = r.files;
+  $('files').className = f.length ? '' : 'empty';
+  $('files').innerHTML = f.length ? f.map(x => `<div class="file"><code>${esc(x.path)}</code><span class="k ${x.kind ? 't' : ''}">${x.kind ? esc(x.kind) + (x.hasPatch && x.kind !== 'senaryo' ? ` · ${x.asserts} assert` : '') : 'kod / diğer'}</span></div>`).join('') :
+    (r.mode === 'none' ? 'Diff ya da dosya listesi girilmedi.' : 'Değişen dosya yok.');
+}
+function analyse(ex) {
+  if (!model) { $('status').textContent = 'Model yükleniyor…'; return; }
+  const d = $('desc').value, e = $('ev').value;
+  if (!d.trim()) { $('status').textContent = 'Önce PR açıklamasını yapıştır.'; return; }
+  last = { r: Kalibre.run(d, e, model), ex }; $('status').textContent = '';
+  try { localStorage.setItem('kalibre-taslak', JSON.stringify({ d, e })); } catch (_) {}
+  render(last.r, ex);
+}
+$('go').addEventListener('click', () => analyse(null));
+$('fetchpr').addEventListener('click', async () => {
+  const u = $('prurl').value.trim(); if (!u) { $('status').textContent = 'Önce PR adresini yaz.'; return; }
+  $('status').textContent = 'GitHub\'dan çekiliyor…';
+  try {
+    const r = await fetch('api/pr?url=' + encodeURIComponent(u)); const j = await r.json().catch(() => null);
+    if (!r.ok || !j || j.error) throw new Error(j && j.error ? j.error : 'yerel sunucu yok');
+    $('desc').value = j.body; $('ev').value = j.diff;
+    analyse({ note: 'GitHub\'dan çekildi: ' + j.title + ' (' + j.n_files + ' dosya)', url: u });
+  } catch (e) { $('status').textContent = 'Çekilemedi (' + e.message + '). Bu özellik yalnızca yerel sürümde çalışır; açıklamayı ve diff\'i yapıştırabilirsin.'; }
+});
+$('clear').addEventListener('click', () => { $('desc').value = ''; $('ev').value = ''; $('status').textContent = ''; try { localStorage.removeItem('kalibre-taslak'); } catch (_) {} });
+$('all').addEventListener('click', () => { showAll = !showAll; if (last) render(last.r, last.ex); });
+const ta = $('ev');
+ta.addEventListener('dragover', e => { e.preventDefault(); ta.classList.add('drag'); });
+ta.addEventListener('dragleave', () => ta.classList.remove('drag'));
+ta.addEventListener('drop', async e => { e.preventDefault(); ta.classList.remove('drag'); const f = e.dataTransfer.files[0]; if (f) ta.value = await f.text(); });
+try { const s = JSON.parse(localStorage.getItem('kalibre-taslak') || 'null'); if (s) { $('desc').value = s.d; $('ev').value = s.e; } } catch (_) {}
+$('status').textContent = 'Model yükleniyor…';
+fetch('model.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(m => {
+  model = m; $('status').textContent = '';
+  const cv = m.cv;
+  $('cvline').innerHTML = `<b>Başarı:</b> ${m.n_train} cümlede 10 katlı çapraz doğrulama (20 tekrar): doğruluk ${cv.acc.toFixed(2).replace('.', ',')}, kesinlik ${cv.prec.toFixed(2).replace('.', ',')}, duyarlılık ${cv.rec.toFixed(2).replace('.', ',')}, AUC ${cv.auc.toFixed(2).replace('.', ',')}. Aynı cümlelerde yalnızca kurallar 0,65 doğruluk veriyor. Örneklem küçük; sonuç ön bulgudur.`;
+  if (!$('desc').value) { $('desc').value = EX[0].desc; $('ev').value = EX[0].ev; analyse(EX[0]); } else analyse(null);
+}).catch(() => { $('status').textContent = 'Model yüklenemedi; yalnızca kurallar kullanılacak.'; model = { intercept: 10, word: {}, char: {}, cv: null }; });
+}
+</script>
+</body>
+</html>

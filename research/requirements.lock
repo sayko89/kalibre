@@ -1,0 +1,11 @@
+huggingface_hub==2.4.0
+imbalanced-learn==0.14.2
+mlxtend==0.25.0
+numpy==2.5.3
+pandas==3.0.5
+pyarrow==26.0.1
+scikit-learn==1.9.1
+scipy==1.18.1
+statsmodels==0.15.0
+xgboost==3.4.1
+duckdb==2.0.1
