@@ -6,3 +6,7 @@ research/data/
 research/results/
 research/annotation/
 *.parquet
+dist/
+build/
+*.egg-info/
+.pytest_cache/

@@ -3,7 +3,7 @@ Neden: AIDev'in commit ayrinti tablosu PR basina en fazla 30 commit iceriyor; da
 Calistirma:  python scripts\\25_canli_dogrulama.py   ->  results\\celisiyor_29_canli.csv"""
 import csv, json, os, sys, urllib.request
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(os.path.dirname(ROOT), 'mcp')); import kalibre_core as K
+sys.path.insert(0, os.path.dirname(ROOT)); from kalibre_mcp import core as K
 def gh(u):
     q = urllib.request.Request(u, headers={'Accept': 'application/vnd.github+json', 'User-Agent': 'kalibre'})
     if os.environ.get('GITHUB_TOKEN'): q.add_header('Authorization', 'Bearer ' + os.environ['GITHUB_TOKEN'])

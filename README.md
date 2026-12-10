@@ -25,23 +25,35 @@ python app/serve.py        # http://localhost:8000
 ```
 PR açıklamasını ve diff'i yapıştır ya da bir GitHub PR adresi yazıp **Getir ve analiz et**'e bas. İsteğe bağlı: `GITHUB_TOKEN` ortam değişkeni (anonim sınır saatte 60 istek). Yalnızca standart kütüphane gerekir.
 
-### 2. Ajan eklentisi (MCP)
-Kalibre, [Model Context Protocol](https://modelcontextprotocol.io) sunucusu olarak Claude Code, Claude Desktop, Cursor gibi ajanlara bağlanır. Ajan PR açmadan önce kendi açıklamasını kendi diff'iyle karşılaştırabilir.
+### 2. Ajan eklentisi (MCP): tek satırla kurulum
+Kalibre, [Model Context Protocol](https://modelcontextprotocol.io) sunucusu olarak Claude Code, Claude Desktop, Cursor gibi ajanlara bağlanır. Ajan PR açmadan önce kendi açıklamasını kendi diff'iyle karşılaştırabilir. Kurulum için yalnızca [uv](https://docs.astral.sh/uv/) gerekir; paket ilk çalıştırmada kendiliğinden indirilir.
 
+**Claude Code**
 ```bash
-pip install -r mcp/requirements.txt
-python mcp/demo_istemci.py                                  # iki senaryolu demo
-python mcp/pr_dene.py https://github.com/apache/arrow/pull/48984
-claude mcp add kalibre -- python /yol/kalibre/mcp/server.py  # Claude Code
+claude mcp add kalibre -- uvx kalibre-mcp
 ```
+
+**Claude Desktop** (`claude_desktop_config.json`) ve **Cursor** (`.cursor/mcp.json`)
+```json
+{ "mcpServers": { "kalibre": { "command": "uvx", "args": ["kalibre-mcp"] } } }
+```
+
+Sonra ajana şunu yazman yeterli: *"https://github.com/apache/arrow/pull/48984 PR'ını Kalibre ile denetle."*
 
 | Araç | Ne yapar |
 |---|---|
 | `kalibre_yerel_denetle` | Yerel depoda `git diff taban...HEAD` alır, açıklamayla karşılaştırır |
 | `kalibre_denetle` | Verilen açıklamayı verilen diff ya da dosya listesiyle karşılaştırır |
-| `kalibre_pr_denetle` | GitHub'daki bir PR'ı indirip denetler |
+| `kalibre_pr_denetle` | GitHub'daki bir PR'ı indirip denetler (isteğe bağlı `GITHUB_TOKEN`) |
 
-Ayrıntılar ve Claude Desktop / Cursor ayarları: [`mcp/README.md`](mcp/README.md).
+### 3. Komut satırı
+```bash
+uvx --from kalibre-mcp kalibre-denetle https://github.com/apache/arrow/pull/48984
+uvx --from kalibre-mcp kalibre-denetle --aciklama aciklama.md --diff degisiklik.diff
+```
+`pip install kalibre-mcp` ile kurulursa `kalibre-mcp` ve `kalibre-denetle` komutları doğrudan kullanılabilir.
+
+Depoyu indirerek çalıştırma, demo betikleri ve ayrıntılar: [`mcp/README.md`](mcp/README.md).
 
 ![MCP demo çıktısı](docs/images/kalibre_mcp_demo.png)
 
@@ -55,13 +67,15 @@ Ayrıntılar ve Claude Desktop / Cursor ayarları: [`mcp/README.md`](mcp/README.
 ## Depo yapısı
 
 ```
-app/        Web arayüzü (index.html, kalibre.js, model.json) ve yerel sunucu (serve.py)
-mcp/        MCP sunucusu, Python çekirdeği (kalibre_core.py) ve demo betikleri
+app/          Web arayüzü (index.html, kalibre.js, model.json) ve yerel sunucu (serve.py)
+kalibre_mcp/  Python paketi: çekirdek (core.py), MCP sunucusu (server.py), komut satırı (cli.py)
+mcp/          Depodan çalıştırma için sarmalayıcı ve demo betikleri
+tests/        Çekirdek testleri (pytest)
 research/   Araştırma betikleri (veri kurulumu, etiketleme, deneyler, doğrulama)
 docs/       Ekran görüntüleri
 ```
 
-`app/kalibre.js` ve `mcp/kalibre_core.py` aynı kuralları ve aynı modeli kullanır; iki sürümün 150 cümlede aynı olasılıkları verdiği test edildi. Model `research/scripts/22_export_classifier.py` ile yeniden üretilir.
+`app/kalibre.js` ve `kalibre_mcp/core.py` aynı kuralları ve aynı modeli kullanır; iki sürümün 150 cümlede aynı olasılıkları verdiği test edildi. Model `research/scripts/22_export_classifier.py` ile yeniden üretilir.
 
 ### Araştırmayı yeniden üretmek
 `research/scripts/` altındaki betikler numara sırasıyla çalıştırılır; veri `research/data/` altına indirilir (AIDev, CC-BY-4.0). Python ortamı `research/requirements.lock` ile sabitlenmiştir; rastgele tohum her yerde 42'dir. Elle etiketlenmiş veri setleri makale aşaması tamamlanınca paylaşılacaktır. Gong vd. (2026) PR-MCI etiketleri yalnızca doğrulama için yerel olarak kullanıldı ve depoya eklenmedi.

@@ -1,4 +1,4 @@
-"""Kalibre çekirdeği (Python). app/kalibre.js ile aynı kurallar ve aynı sınıflandırıcı (app/model.json).
+"""Kalibre çekirdeği (Python). ../app/kalibre.js ile aynı kurallar ve aynı sınıflandırıcı (app/model.json).
 Sınıflandırıcı yalnızca kural tabanlı dedektörün işaretlediği cümlelerle eğitildiği için yalnızca o
 cümlelere ikinci aşama filtre olarak uygulanır."""
 import json, math, os, re
@@ -28,8 +28,12 @@ _MODEL = None
 def load_model(path=None):
     global _MODEL
     if _MODEL is None:
-        path = path or os.environ.get('KALIBRE_MODEL') or os.path.join(os.path.dirname(os.path.abspath(__file__)), 'model.json')
-        with open(path, encoding='utf-8') as f: _MODEL = json.load(f)
+        path = path or os.environ.get('KALIBRE_MODEL')
+        if path:
+            with open(path, encoding='utf-8') as f: _MODEL = json.load(f)
+        else:
+            from importlib.resources import files
+            _MODEL = json.loads(files(__package__).joinpath('model.json').read_text(encoding='utf-8'))
     return _MODEL
 
 def clean_body(b):
