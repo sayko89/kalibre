@@ -43,3 +43,15 @@ def test_siniflandirici_python_js_ile_ayni():
     # Değerler app/kalibre.js ile aynı modelden hesaplandı (Node ile doğrulandı).
     p, _ = core.classify("Added regression test cases")
     assert abs(p - 0.9506) < 1e-3
+
+
+def test_geri_bildirim_adresi():
+    u = core.feedback_url("Added tests for X.", "https://github.com/a/b/pull/1", "olasılık 0,55")
+    assert u.startswith("https://github.com/sayko89/kalibre/issues/new?template=yanlis-sonuc.yml")
+    assert "cumle=Added+tests" in u and "pr=https" in u
+    assert core.belirsiz(0.5) and not core.belirsiz(0.9) and not core.belirsiz(None)
+
+
+def test_ozet_geri_bildirim_satiri():
+    r = core.run(CLAIM, SRC_ONLY)
+    assert "Sonuç yanlışsa bildir: https://github.com/" in core.summary_text(r)

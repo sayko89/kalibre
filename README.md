@@ -57,6 +57,12 @@ Depoyu indirerek çalıştırma, demo betikleri ve ayrıntılar: [`mcp/README.md
 
 ![MCP demo çıktısı](docs/images/kalibre_mcp_demo.png)
 
+## Geri bildirim: modeli birlikte geliştirelim
+
+Kalibre bir cümleyi yanlış sınıflandırdıysa ya da bir test dosyasını tanımadıysa, arayüzdeki ya da komut satırı çıktısındaki **"Yanlış mı? Bildir"** bağlantısı hazır doldurulmuş bir [GitHub kaydı](https://github.com/sayko89/kalibre/issues/new?template=yanlis-sonuc.yml) açar. Model bir cümlede kararsız kaldığında (olasılık 0,4–0,6) bunu ayrıca belirtir ve doğrulama ister.
+
+Model **kendiliğinden ve denetimsiz öğrenmez**: bildirimler elle incelenir, etiketleme kılavuzuna göre onaylanır ve yeni bir model sürümünde eğitim verisine eklenir. Her sürüm, eğitimde hiç kullanılmayan sabit bir test setiyle ölçülür; eskisinden kötüyse yayınlanmaz.
+
 ## Sınırlar
 
 - Sınıflandırıcı yalnızca kural tabanlı dedektörün işaretlediği cümlelerle eğitildi; bu yüzden yalnızca o cümlelere ikinci aşama filtre olarak uygulanır. Kuralların hiç yakalamadığı beyanları bulamaz.

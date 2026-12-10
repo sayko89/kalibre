@@ -1,7 +1,7 @@
 """Kalibre çekirdeği (Python). ../app/kalibre.js ile aynı kurallar ve aynı sınıflandırıcı (app/model.json).
 Sınıflandırıcı yalnızca kural tabanlı dedektörün işaretlediği cümlelerle eğitildiği için yalnızca o
 cümlelere ikinci aşama filtre olarak uygulanır."""
-import json, math, os, re
+import json, math, os, re, urllib.parse
 from collections import Counter
 
 I = re.I
@@ -158,6 +158,18 @@ def run(description, evidence, model=None):
             'cumleler': [s for s in sents if s['kural_beyan'] or s['elenme_nedeni'] or s['test_etmedim'] or s['testler_gecti']],
             'dosyalar': files}
 
+FEEDBACK_REPO = os.environ.get('KALIBRE_FEEDBACK_REPO', 'sayko89/kalibre')
+BELIRSIZ = (0.4, 0.6)
+
+def feedback_url(cumle, pr_url='', tahmin='', tur=''):
+    """Hazır doldurulmuş bir GitHub Issue adresi (yanlış sonuç bildirimi)."""
+    q = {'template': 'yanlis-sonuc.yml', 'title': '[Geri bildirim] ' + cumle[:60], 'cumle': cumle[:1500], 'pr': pr_url, 'tahmin': tahmin}
+    if tur: q['tur'] = tur
+    return f"https://github.com/{FEEDBACK_REPO}/issues/new?" + urllib.parse.urlencode({k: v for k, v in q.items() if v})
+
+def belirsiz(p):
+    return p is not None and BELIRSIZ[0] <= p <= BELIRSIZ[1]
+
 def summary_text(r):
     v = r['sonuc']; lines = [f"KALİBRE: {v['baslik']}", v['aciklama']] + [f"- {n}" for n in v['notlar']]
     for s in r['cumleler']:
@@ -168,4 +180,9 @@ def summary_text(r):
     tf = [f for f in r['dosyalar'] if f['tur']]
     if tf: lines.append('Test dosyaları: ' + '; '.join(f"{f['dosya']} ({f['tur']}, {f['assert']} assert)" for f in tf))
     lines.append('Not: Bu bir hüküm değil, inceleme önerisidir. Sınıflandırıcı yalnızca kural tabanlı dedektörün işaretlediği cümlelere uygulanır.')
+    pr = r.get('pr_url', '')
+    unsure = [s for s in r['cumleler'] if belirsiz(s['olasilik'])]
+    for s in unsure:
+        lines.append(f"Model bu cümlede emin değil ({s['olasilik']:.2f}); doğrulamak istersen: " + feedback_url(s['cumle'], pr, f"olasılık {s['olasilik']:.2f}"))
+    lines.append('Sonuç yanlışsa bildir: ' + feedback_url((r['cumleler'][0]['cumle'] if r['cumleler'] else '(cümle yok)'), pr, 'sonuç: ' + r['sonuc']['seviye']))
     return '\n'.join(lines)

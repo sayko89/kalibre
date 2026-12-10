@@ -57,6 +57,7 @@ def kalibre_pr_denetle(pr_url: str) -> str:
         return f"GitHub'dan okunamadı: {e}"
     diff = "\n".join(f"diff --git a/{f['filename']} b/{f['filename']}\n+++ b/{f['filename']}\n{f.get('patch', '')}" for f in files)
     r = K.run(pr.get("body") or "", diff)
+    r['pr_url'] = pr_url
     return f"PR: {pr.get('title', '')} ({pr_url})\n" + _report(r)
 
 def main():

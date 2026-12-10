@@ -1,0 +1,51 @@
+name: Kalibre yanlış sonuç bildirimi
+description: Kalibre bir cümleyi yanlış sınıflandırdıysa ya da PR için yanlış sonuç verdiyse bildir.
+title: "[Geri bildirim] "
+labels: ["geri-bildirim"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Teşekkürler! Bildirimin incelenip onaylandıktan sonra modelin bir sonraki sürümünde eğitim verisine eklenebilir.
+        Lütfen yalnızca herkese açık PR'lardaki metinleri paylaş; gizli bilgi yazma.
+  - type: input
+    id: pr
+    attributes:
+      label: PR adresi
+      placeholder: https://github.com/sahip/depo/pull/123
+  - type: textarea
+    id: cumle
+    attributes:
+      label: Cümle
+      description: Kalibre'nin değerlendirdiği cümle (açıklamadan olduğu gibi)
+    validations:
+      required: true
+  - type: input
+    id: tahmin
+    attributes:
+      label: Kalibre'nin kararı
+      description: Örn. "beyan, olasılık 0,83" ya da "sonuç: olasi_uyumsuzluk"
+  - type: dropdown
+    id: dogru
+    attributes:
+      label: Bu cümle ajanın gerçekten test kodu eklediğini mi söylüyor?
+      options:
+        - evet
+        - hayır
+        - emin değilim
+    validations:
+      required: true
+  - type: dropdown
+    id: tur
+    attributes:
+      label: Sorun türü
+      options:
+        - Cümle yanlış sınıflandırıldı
+        - Test dosyası tanınmadı (diff'te test var ama görülmedi)
+        - Test olmayan bir dosya test sayıldı
+        - Diğer
+  - type: textarea
+    id: not
+    attributes:
+      label: Not
+      description: İstersen kısa bir açıklama

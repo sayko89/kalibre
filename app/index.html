@@ -79,7 +79,7 @@ textarea.drag{border-color:var(--pink)}
 .sent{background:var(--card);border-radius:12px;padding:12px 14px;margin:0 0 10px;border-left:5px solid var(--soft)}
 .sent.claim{border-left-color:var(--pink)}.sent.drop{opacity:.75}
 .sent p{margin:0 0 8px}.pills{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.pill{font-size:13px;padding:2px 10px;border-radius:999px;background:var(--soft);white-space:nowrap}.pill.hot{background:var(--pink);color:#fff}
+.pill{font-size:13px;padding:2px 10px;border-radius:999px;background:var(--soft);white-space:nowrap}.pill.hot{background:var(--pink);color:#fff}a.pill{color:var(--ink);text-decoration:underline}
 .bar{flex:1 1 120px;height:8px;border-radius:4px;background:var(--soft);overflow:hidden;max-width:180px}.bar i{display:block;height:100%;background:var(--pink)}
 .why{font-size:13px;color:var(--mute);margin-top:6px}
 .file{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:9px 0;border-bottom:1px solid var(--soft)}
@@ -109,6 +109,7 @@ textarea.drag{border-color:var(--pink)}
     <li><b>Kapsam:</b> Sınıflandırıcı yalnızca kural tabanlı dedektörün işaretlediği cümlelerle eğitildi. Bu yüzden yalnızca o cümlelere uygulanır; kuralların hiç yakalamadığı beyanları bulamaz.</li>
     <li id="cvline"><b>Başarı:</b> 10 katlı çapraz doğrulamada (20 tekrar) ölçülüyor.</li>
     <li><b>Hüküm değil uyarı:</b> “Olası uyumsuzluk” bir inceleme önerisidir. Elle incelenen 29 vakanın 15'i canlı GitHub verisiyle doğrulanmış gerçek çelişki, 3'ü olası çelişki, 6'sı test dosyası kurallarının kaçırdığı durumlar, 4'ü bağlam farkı, 1'i AIDev'in eksik commit verisinden kaynaklanan yanlış alarmdı.</li>
+    <li><b>Geri bildirim:</b> Her sonuçta “Yanlış mı? Bildir” bağlantısı hazır doldurulmuş bir GitHub kaydı açar. Bildirimler incelenip onaylandıktan sonra, sabit bir test setiyle ölçülen yeni model sürümlerinde eğitim verisine eklenir; model kendiliğinden, denetimsiz öğrenmez.</li>
     <li><b>Görmediği şeyler:</b> Testlerin gerçekten çalışıp geçtiği (CI kaydı yok), testin gerekli ya da anlamlı olup olmadığı ve açıklamanın birleştirmeden sonra düzenlenip düzenlenmediği.</li>
   </ul>
 </div></section>
@@ -120,6 +121,8 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pct = p => '%' + (p * 100).toFixed(0);
 let model = null, last = null, showAll = false;
+const FB = (cumle, pr, tahmin) => 'https://github.com/sayko89/kalibre/issues/new?' + new URLSearchParams(Object.fromEntries(Object.entries({template: 'yanlis-sonuc.yml', title: '[Geri bildirim] ' + cumle.slice(0, 60), cumle: cumle.slice(0, 1500), pr: pr || '', tahmin: tahmin || ''}).filter(([, v]) => v)));
+const prOf = ex => (ex && ex.url) || ($('prurl') && $('prurl').value.trim()) || '';
 const EX = [
   {name: 'Gerçek PR: apache/arrow #48984', url: 'https://github.com/apache/arrow/pull/48984',
    desc: "## Summary\n\nThis PR adds comprehensive predicate pushdown support for ORC files in the Arrow Dataset API.\n\n### Changes\n\n#### C++ Core (`cpp/src/arrow/dataset/file_orc.cc`)\n- Added `OrcFileFragment::TestStripes()` for lazy statistics evaluation\n- Added comprehensive validation and error handling\n\n#### Tests (`cpp/src/arrow/dataset/file_orc_test.cc`)\n- Added tests for stripe filtering with various predicates\n- Added tests for error handling and edge cases\n- Added tests for INT32 overflow protection\n- Verified correct behavior with NULL values and compound predicates\n\n### Test Plan\n\n- ✅ Unit tests for all comparison operators\n- ✅ Tests for compound predicates (AND, OR, NOT)\n- ✅ Tests for NULL handling\n- ✅ Integration tests with Dataset API scanner\n- ✅ Performance validation on multi-stripe files",
@@ -143,7 +146,7 @@ function render(r, ex) {
   const v = r.verdict, c = v.counts;
   $('verdict').className = 'verdict ' + v.level;
   $('verdict').innerHTML = `<span class="lvl">Sonuç${ex ? ' · ' + esc(ex.note) : ''}</span><h2>${esc(v.title)}</h2><p>${esc(v.body)}</p>` +
-    (ex && ex.url ? `<p style="font-size:14px"><a href="${esc(ex.url)}" style="color:inherit">PR'ı GitHub'da aç</a></p>` : '') +
+    `<p style="font-size:14px">${ex && ex.url ? `<a href="${esc(ex.url)}" style="color:inherit">PR'ı GitHub'da aç</a> · ` : ''}<a href="${esc(FB((r.sentences.find(s => s.added) || r.sentences[0] || {text: '(cümle yok)'}).text, prOf(ex), 'sonuç: ' + v.title))}" style="color:inherit">Sonuç yanlış mı? Bildir</a></p>` +
     `<div class="meters"><div><b>${c.claims}</b><span>test ekleme beyanı</span></div><div><b>${c.tests}</b><span>test dosyası</span></div><div><b>${c.asserts}</b><span>eklenen assert</span></div><div><b>${c.untested}</b><span>“test etmedim”</span></div></div>`;
   $('notes').innerHTML = v.notes.map(n => `<li>${esc(n)}</li>`).join('');
   const rel = r.sentences.filter(s => showAll || s.added || s.untested || s.pass || (s.reason));
@@ -156,6 +159,8 @@ function render(r, ex) {
     if (s.reason) pills.push(`<span class="pill">Elendi: ${esc(s.reason)}</span>`);
     if (s.untested) pills.push(`<span class="pill">“Test etmedim” beyanı</span>`);
     if (s.pass) pills.push(`<span class="pill">“Testler geçti” beyanı</span>`);
+    if (s.p != null && s.p >= 0.4 && s.p <= 0.6) pills.push(`<span class="pill hot">Model emin değil</span>`);
+    if (s.added) pills.push(`<a class="pill" href="${esc(FB(s.text, prOf(last && last.ex), s.p != null ? 'olasılık ' + s.p.toFixed(2) : 'kural'))}">${s.p != null && s.p >= 0.4 && s.p <= 0.6 ? 'Doğrulamama yardım et' : 'Yanlış mı? Bildir'}</a>`);
     const why = s.top && s.top.length ? `<div class="why">Modelin baktığı kelimeler: ${s.top.map(([t, w]) => `${esc(t)} (${w > 0 ? '+' : '−'})`).join(', ')}</div>` : '';
     return `<div class="sent ${s.claim ? 'claim' : ''} ${s.reason ? 'drop' : ''}"><p>${esc(s.text)}</p><div class="pills">${pills.join('')}</div>${why}</div>`;
   }).join('') : 'Testle ilgili cümle bulunamadı.';
