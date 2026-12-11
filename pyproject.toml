@@ -4,9 +4,9 @@ build-backend = "hatchling.build"
 
 [project]
 name = "kalibre-mcp"
-version = "0.1.0"
-description = "Kodlama ajanlarının PR açıklamalarındaki test beyanlarını diff'teki kanıtla karşılaştıran MCP sunucusu"
-readme = "README.md"
+version = "0.1.1"
+description = "MCP server that checks whether a coding agent's test claims in a pull-request description are backed by the diff"
+readme = "README.en.md"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "Safiye Özkan" }]
@@ -31,4 +31,4 @@ kalibre-denetle = "kalibre_mcp.cli:main"
 packages = ["kalibre_mcp"]
 
 [tool.hatch.build.targets.sdist]
-include = ["kalibre_mcp", "tests", "README.md", "LICENSE", "pyproject.toml"]
+include = ["kalibre_mcp", "tests", "README.md", "README.en.md", "LICENSE", "pyproject.toml"]

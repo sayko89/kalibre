@@ -96,4 +96,4 @@ Kod [MIT](LICENSE) lisanslıdır. AIDev verisi kendi lisansına (CC-BY-4.0) tabi
 
 ---
 
-*English summary: Kalibre checks whether a coding agent's test claims in a pull-request description ("added unit tests…") are backed by the PR's diff (test files, added assertions, inline tests). It ships as a web UI and as an MCP server for coding agents. Built as a data-mining course project on 332k agent PRs from the AIDev dataset.*
+*English: see [README.en.md](README.en.md). Summary: Kalibre checks whether a coding agent's test claims in a pull-request description ("added unit tests…") are backed by the PR's diff (test files, added assertions, inline tests). It ships as a web UI and as an MCP server for coding agents. Built as a data-mining course project on 332k agent PRs from the AIDev dataset.*
