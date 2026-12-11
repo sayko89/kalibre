@@ -55,3 +55,39 @@ def test_geri_bildirim_adresi():
 def test_ozet_geri_bildirim_satiri():
     r = core.run(CLAIM, SRC_ONLY)
     assert "Sonuç yanlışsa bildir: https://github.com/" in core.summary_text(r)
+
+
+# --- 0.1.2 ---
+RUST_INLINE = """diff --git a/src/plaintext_vec.rs b/src/plaintext_vec.rs
+@@ -163,8 +163,12 @@ mod tests {
+     fn encode_decode() {
++        let v = PlaintextVec::try_encode(&a, Encoding::simd(), &params)?;
++        assert_eq!(v.0.len(), 2);
+     }
+"""
+
+
+def test_rust_satir_ici_test_hunk_baglami():
+    r = core.run("Expand encode/decode tests to cover SIMD encoding.", RUST_INLINE)
+    assert r["dosyalar"][0]["tur"] == "satır içi test"
+    assert r["sonuc"]["seviye"] == "destekleniyor"
+
+
+def test_alt_modul_dogrulanamadi():
+    sub = "diff --git a/xmcl b/xmcl\n@@ -1 +1 @@\n-Subproject commit 461a5d9\n+Subproject commit f1cb1d5\n"
+    r = core.run("Added comprehensive unit tests for the launcher.", sub)
+    assert r["sonuc"]["seviye"] == "zayif_kanit" and r["sonuc"]["baslik"] == "Doğrulanamadı"
+
+
+def test_niteleyici_ve_gecme_beyani_elenir():
+    for s, neden in [("Added console logging for debugging test board filtering", '"test" niteleyici olarak kullanılmış'),
+                     ("All unit tests pass, including existing validation tests", "testlerin geçtiği beyanı (ekleme değil)"),
+                     ("Added junit with test scope for unit tests", "test kapsamlı bağımlılık / yapılandırma"),
+                     ("chore: add unit tests (#450)", "commit listesi satırı")]:
+        assert core.analyse_sentence(s)["elenme_nedeni"] == neden, s
+    assert core.analyse_sentence("Added unit tests for the parser")["beyan"]
+
+
+def test_yeni_test_klasorleri():
+    assert core.file_kind("packages/emitter/testcases/a/TypeGuards.cs") == "test"
+    assert core.file_kind("Gen.Tests/AbstractTests.Concrete1.verified.txt") == "test"

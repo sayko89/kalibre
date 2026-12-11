@@ -15,7 +15,7 @@ Kalibre, Samsun Üniversitesi Yazılım Mühendisliği **Veri Madenciliği** der
 3. **Kanıtla karşılaştır.** Değişen dosyalar test dosyası kurallarıyla, eklenen satırlar assert kalıplarıyla ve Rust, Go, Zig gibi dillerdeki satır içi test işaretleriyle taranır.
 4. **Sonuç.** *Destekleniyor*, *Zayıf kanıt*, *Olası uyumsuzluk: kontrol et*, *Boş PR* ya da *Beyan yok*.
 
-> Sonuç bir hüküm değil, **inceleme önerisidir.** Araştırmada elle incelenen 29 şüpheli vakanın 15'i canlı GitHub verisiyle doğrulanmış gerçek çelişkiydi.
+> Sonuç bir hüküm değil, **inceleme önerisidir.** Araştırmada elle incelenen 29 şüpheli vakanın 15'i canlı GitHub verisiyle doğrulanmış gerçek çelişkiydi. Daha önce hiç kullanılmamış 6.000 PR'lık rastgele bir örnekte 0.1.2 sürümünün işaretlediği 12 PR'ın 4'ü gerçek uyumsuzluktu (%33); yani "olası uyumsuzluk" mutlaka elle kontrol edilmeli. Değişiklikler için [CHANGELOG.md](CHANGELOG.md).
 
 ## Kullanım
 

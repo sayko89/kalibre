@@ -95,7 +95,7 @@ Fetches a pull request from GitHub and checks its description against its diff.
 | Level | Meaning |
 |---|---|
 | `destekleniyor` | Supported: the claimed tests appear in the diff with assertions |
-| `zayif_kanit` | Weak evidence: test files changed, but no assertions were found |
+| `zayif_kanit` | Weak evidence: test files changed but no assertions were found, or only a submodule changed (title "Doğrulanamadı") |
 | `olasi_uyumsuzluk` | Possible mismatch: tests are claimed, but no test file or inline test is in the diff |
 | `bos_pr` | Empty pull request: no changed files |
 | `beyan_yok` | No test claim was found in the description |
@@ -134,7 +134,8 @@ If you could not run the tests, say so explicitly in the description.
 - The classifier is applied only to sentences selected by the rules; claims the rules miss are not detected.
 - The training set is small (150 sentences, single annotator) and has not yet been validated on independent data. Cross-validated AUC is 0.85.
 - CI results are not used, so Kalibre cannot tell whether tests actually run or pass, or whether they are meaningful.
-- Results are suggestions for review, not verdicts. In the accompanying study, 15 of 29 manually inspected suspicious pull requests were confirmed as real mismatches.
+- Results are suggestions for review, not verdicts. Precision of `olasi_uyumsuzluk` is low: on a held-out random sample of 6,000 AIDev pull requests, 4 of the 12 flagged pull requests (33%, 95% CI 14-61%) were real mismatches in version 0.1.2. In the accompanying study, 15 of 29 manually inspected suspicious pull requests were confirmed with live GitHub data.
+- Remaining false alarms mostly come from sentences that mention tests without claiming new ones (task lists, references to existing tests or other pull requests, CI jobs) and from test directories that are not recognised (for example `t/` in git).
 
 ## Background
 
@@ -143,6 +144,10 @@ Kalibre was developed as part of a data-mining study of 332,406 closed pull requ
 ## Feedback
 
 Each result includes a link that opens a pre-filled GitHub issue for reporting a wrong result. Confirmed reports are added to the training data of later model versions, each evaluated on a fixed held-out test set.
+
+## Changelog
+
+See [CHANGELOG.md](https://github.com/sayko89/kalibre/blob/main/CHANGELOG.md).
 
 ## Links
 
