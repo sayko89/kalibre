@@ -1,61 +1,154 @@
-# Kalibre
+# kalibre-mcp
 
-**Checks whether a coding agent's test claims in a pull-request description are backed by the code.**
+[![PyPI](https://img.shields.io/pypi/v/kalibre-mcp)](https://pypi.org/project/kalibre-mcp/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](https://github.com/sayko89/kalibre/blob/main/LICENSE)
 
-When an AI coding agent writes "Added unit tests for …" in a pull request, is it true? Kalibre finds test claims in the PR description (*added tests*, *did not test*, *tests pass*), compares them with the test files and added assertions in the PR's diff, and flags possible mismatches.
+A Model Context Protocol (MCP) server that checks whether the test claims in a pull-request description are supported by the pull request's diff.
 
-![Kalibre web interface flagging apache/arrow #48984 as a possible mismatch](https://raw.githubusercontent.com/sayko89/kalibre/main/docs/images/kalibre_arayuz.png)
+Coding agents often write statements such as "Added unit tests for the parser" in their PR descriptions. Kalibre extracts these claims and compares them with the changed test files, added assertions and inline tests in the diff, so that an agent (or a reviewer) can catch descriptions that claim work the code does not contain.
 
-Kalibre was built as the final project of a Data Mining course at Samsun University (Software Engineering), *"Coding-agent self-reports: what can we measure, and what can't we?"*. The research analysed 332k closed agent pull requests from the [AIDev](https://huggingface.co/datasets/hao-li/AIDev) dataset. The user interface and messages are in Turkish.
+## Features
 
-## Install as an agent plugin (MCP)
+- Detects test-related claims in PR descriptions: tests added, tests not run, tests passing
+- Filters claims with a rule-based detector followed by a trained text classifier
+- Identifies test files across languages, including inline tests (Rust, Go, Zig) and assertion lines
+- Works on a local git repository, a pasted diff, or a GitHub pull request URL
+- Runs fully offline except when fetching a pull request from GitHub
+- No API keys required; `GITHUB_TOKEN` is optional for higher GitHub rate limits
 
-Kalibre is a [Model Context Protocol](https://modelcontextprotocol.io) server. Coding agents such as Claude Code, Claude Desktop and Cursor can call it to check their own PR description against their own diff before opening a pull request. Only [uv](https://docs.astral.sh/uv/) is needed; the package is downloaded on first run.
+## Installation
 
-**Claude Code**
+Requires Python 3.10+. The recommended way is [uv](https://docs.astral.sh/uv/), which downloads and runs the package on demand:
+
+```bash
+uvx kalibre-mcp
+```
+
+Or install with pip:
+
+```bash
+pip install kalibre-mcp
+```
+
+## Configuration
+
+### Claude Code
+
 ```bash
 claude mcp add kalibre -- uvx kalibre-mcp
 ```
 
-**Claude Desktop** (`claude_desktop_config.json`) and **Cursor** (`.cursor/mcp.json`)
+### Claude Desktop
+
+Add to `claude_desktop_config.json`:
+
 ```json
-{ "mcpServers": { "kalibre": { "command": "uvx", "args": ["kalibre-mcp"] } } }
+{
+  "mcpServers": {
+    "kalibre": {
+      "command": "uvx",
+      "args": ["kalibre-mcp"]
+    }
+  }
+}
 ```
 
-Then ask the agent: *"Check https://github.com/apache/arrow/pull/48984 with Kalibre."*
+### Cursor
 
-| Tool | What it does |
+Add the same `mcpServers` block to `.cursor/mcp.json` in your project.
+
+### Optional environment variables
+
+| Variable | Description |
 |---|---|
-| `kalibre_yerel_denetle` | Takes `git diff base...HEAD` in a local repository and compares it with a PR description |
-| `kalibre_denetle` | Compares a given description with a given diff or list of changed files |
-| `kalibre_pr_denetle` | Fetches a GitHub pull request and checks it (optional `GITHUB_TOKEN`) |
+| `GITHUB_TOKEN` | GitHub token used by `kalibre_pr_denetle` (unauthenticated requests are limited to 60 per hour) |
+| `KALIBRE_MODEL` | Path to an alternative classifier model file |
 
-## Command line
+## Tools
+
+### `kalibre_yerel_denetle`
+Compares a PR description with the local diff between a base branch and `HEAD`. Intended to be called by an agent right before it opens a pull request.
+
+| Argument | Type | Description |
+|---|---|---|
+| `aciklama` | string | The pull-request description (Markdown is accepted) |
+| `repo_yolu` | string | Path to the local repository (default: `.`) |
+| `taban_dal` | string | Base branch (default: `main`) |
+
+### `kalibre_denetle`
+Compares a PR description with a unified diff or a list of changed file paths.
+
+| Argument | Type | Description |
+|---|---|---|
+| `aciklama` | string | The pull-request description |
+| `diff_veya_dosyalar` | string | A unified diff, or one changed file path per line |
+
+### `kalibre_pr_denetle`
+Fetches a pull request from GitHub and checks its description against its diff.
+
+| Argument | Type | Description |
+|---|---|---|
+| `pr_url` | string | URL of the pull request, e.g. `https://github.com/owner/repo/pull/123` |
+
+### Result levels
+
+| Level | Meaning |
+|---|---|
+| `destekleniyor` | Supported: the claimed tests appear in the diff with assertions |
+| `zayif_kanit` | Weak evidence: test files changed, but no assertions were found |
+| `olasi_uyumsuzluk` | Possible mismatch: tests are claimed, but no test file or inline test is in the diff |
+| `bos_pr` | Empty pull request: no changed files |
+| `beyan_yok` | No test claim was found in the description |
+| `kanit_yok` | No diff or file list was provided |
+
+Tool names, arguments and messages are in Turkish.
+
+## Command-line usage
+
+The package also installs a `kalibre-denetle` command:
+
 ```bash
-uvx --from kalibre-mcp kalibre-denetle https://github.com/apache/arrow/pull/48984
-uvx --from kalibre-mcp kalibre-denetle --aciklama description.md --diff changes.diff
+kalibre-denetle https://github.com/apache/arrow/pull/48984
+kalibre-denetle --aciklama description.md --diff changes.diff --json
 ```
-After `pip install kalibre-mcp`, the `kalibre-mcp` and `kalibre-denetle` commands are available directly.
+
+## Example agent instruction
+
+Add the following to your project's `CLAUDE.md` or `AGENTS.md`:
+
+```text
+Before opening a pull request, write the description and call kalibre_yerel_denetle.
+If the result is olasi_uyumsuzluk, either add the missing tests or correct the description.
+If you could not run the tests, say so explicitly in the description.
+```
 
 ## How it works
-1. **Find the claim.** The description is cleaned and split into sentences. Rules look for "added tests" patterns and drop negated, future-tense, documentation or CI sentences and unchecked checklist boxes.
-2. **Filter the claim.** Sentences flagged by the rules pass through a text classifier trained on 150 hand-labelled sentences (word and character n-gram TF-IDF + logistic regression; AUC 0.85 in cross-validation).
-3. **Compare with evidence.** Changed files are matched against test-file rules; added lines are scanned for assertions and for inline tests in languages such as Rust, Go and Zig.
-4. **Result.** *Supported*, *weak evidence*, *possible mismatch: check*, *empty PR* or *no claim*.
 
-> The result is a **suggestion to review, not a verdict.** In the study, 15 of 29 manually inspected suspicious cases were confirmed as real mismatches using live GitHub data.
+1. The description is cleaned (code blocks, templates and links removed) and split into sentences.
+2. Rules select sentences that claim tests were added, excluding negated, future-tense, documentation or CI-related sentences and unchecked checklist items.
+3. A classifier (word and character n-gram TF-IDF with logistic regression, trained on 150 hand-labelled sentences) keeps the sentences that are genuine claims.
+4. The diff is scanned for test files, added assertion lines and inline test markers, and the evidence is compared with the claims.
 
 ## Limitations
-- The classifier was trained only on sentences flagged by the rule-based detector, so it is applied only to those sentences as a second-stage filter. It cannot find claims the rules miss.
-- The training data is 150 sentences labelled by a single annotator; the model has not yet been validated on independent data.
-- Kalibre does not see whether tests actually run and pass (no CI logs), and does not judge whether a test is meaningful.
+
+- The classifier is applied only to sentences selected by the rules; claims the rules miss are not detected.
+- The training set is small (150 sentences, single annotator) and has not yet been validated on independent data. Cross-validated AUC is 0.85.
+- CI results are not used, so Kalibre cannot tell whether tests actually run or pass, or whether they are meaningful.
+- Results are suggestions for review, not verdicts. In the accompanying study, 15 of 29 manually inspected suspicious pull requests were confirmed as real mismatches.
+
+## Background
+
+Kalibre was developed as part of a data-mining study of 332,406 closed pull requests written by coding agents, using the [AIDev](https://huggingface.co/datasets/hao-li/AIDev) dataset. The repository also contains a browser-based interface and the research scripts.
 
 ## Feedback
-Every result includes a "report a wrong result" link that opens a pre-filled GitHub issue. Reports are reviewed by hand and, once confirmed, added to the training data of the next model version. Each version is evaluated on a fixed held-out test set; the model never learns unsupervised.
+
+Each result includes a link that opens a pre-filled GitHub issue for reporting a wrong result. Confirmed reports are added to the training data of later model versions, each evaluated on a fixed held-out test set.
 
 ## Links
-- Source code, web interface and research scripts: https://github.com/sayko89/kalibre
-- Issues and feedback: https://github.com/sayko89/kalibre/issues
+
+- Source code: https://github.com/sayko89/kalibre
+- Issues: https://github.com/sayko89/kalibre/issues
 
 ## License
-MIT. The AIDev dataset is distributed under its own license (CC-BY-4.0).
+
+MIT
