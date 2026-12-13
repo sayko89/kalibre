@@ -14,7 +14,7 @@ Fixes:
 - Windows line endings are normalised before parsing (the web interface could join lines that started with `>`).
 - The web interface no longer fails on words such as "constructor" in a description.
 
-Evaluation on a held-out random sample of 6,000 AIDev pull requests (not used to write these rules): `olasi_uyumsuzluk` flags fell from 15 to 12, all 4 real mismatches were kept, and the 3 removed flags were all false alarms (Rust inline tests). Four pull requests moved from supported/weak to "no claim"; two or three of these were genuine claims that the new exclusions now miss. The Python package and the web interface give identical results on 1,446 pull requests. The 150 hand-labelled sentences give the same predictions as in 0.1.1.
+Evaluation on a held-out random sample of 6,000 AIDev pull requests (not used to write these rules): `olasi_uyumsuzluk` flags fell from 15 to 12, all 4 real mismatches were kept, and of the 3 removed flags one was a false alarm and two were uncertain (all three have Rust tests inside source files). Decisions come from a blind review: Claude (with diffs), ChatGPT and Gemini (file lists only), with disagreements resolved by the author. Four pull requests moved from supported/weak to "no claim"; two or three of these were genuine claims that the new exclusions now miss. The Python package and the web interface give identical results on 1,446 pull requests. The 150 hand-labelled sentences give the same predictions as in 0.1.1.
 
 ## 0.1.1 (2026-12-11)
 
