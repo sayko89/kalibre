@@ -6,6 +6,7 @@ diff'teki kanıtla karşılaştırmak için bu araçları çağırabilir.
 """
 import json, os, re, subprocess, urllib.request
 from mcp.server.fastmcp import FastMCP
+from mcp.types import ToolAnnotations
 from . import core as K
 
 mcp = FastMCP("kalibre", instructions=(
@@ -14,22 +15,29 @@ mcp = FastMCP("kalibre", instructions=(
     "kalibre_yerel_denetle veya kalibre_denetle çağır. Sonuç 'Olası uyumsuzluk' ise ya eksik testi ekle ya da "
     "açıklamayı yapılan işe göre düzelt. Sonuç bir hüküm değil, inceleme önerisidir."))
 
+# Bütün araçlar salt okunur: hiçbir dosyayı, depoyu ya da GitHub'daki PR'ı değiştirmez.
+def _ann(title, open_world):
+    return ToolAnnotations(title=title, readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=open_world)
+
 def _report(r):
     return K.summary_text(r) + "\n\nAyrıntı (JSON):\n" + json.dumps(r, ensure_ascii=False, indent=1)
 
-@mcp.tool()
+@mcp.tool(annotations=_ann("PR açıklamasını diff ile karşılaştır", False))
 def kalibre_denetle(aciklama: str, diff_veya_dosyalar: str = "") -> str:
     """PR açıklamasını diff ile karşılaştırır.
     aciklama: PR açıklaması (markdown olabilir).
     diff_veya_dosyalar: birleşik diff (git diff çıktısı) ya da satır başına bir değişen dosya yolu."""
     return _report(K.run(aciklama, diff_veya_dosyalar))
 
-@mcp.tool()
+@mcp.tool(annotations=_ann("Yerel git deposunda PR açıklamasını denetle", False))
 def kalibre_yerel_denetle(aciklama: str, repo_yolu: str = ".", taban_dal: str = "main") -> str:
     """Yereldeki git deposunda taban_dal ile HEAD arasındaki diff'i alır ve verilen PR açıklamasıyla karşılaştırır.
     PR açmadan hemen önce kullanılmak için tasarlandı."""
+    # Dal adı git'e seçenek olarak geçmesin (ör. "--output=dosya" diff'i bir dosyaya yazardı)
+    if not re.fullmatch(r"[A-Za-z0-9._/][A-Za-z0-9._/-]*", taban_dal or ""):
+        return "Geçersiz dal adı."
     try:
-        diff = subprocess.run(["git", "-C", repo_yolu, "diff", f"{taban_dal}...HEAD"], capture_output=True, text=True, timeout=60, check=True).stdout
+        diff = subprocess.run(["git", "-C", repo_yolu, "diff", f"{taban_dal}...HEAD", "--"], capture_output=True, text=True, timeout=60, check=True).stdout
     except Exception as e:
         return f"git diff alınamadı: {e}"
     return _report(K.run(aciklama, diff))
@@ -40,7 +48,7 @@ def _gh(url):
     if tok: req.add_header("Authorization", f"Bearer {tok}")
     with urllib.request.urlopen(req, timeout=30) as r: return json.load(r)
 
-@mcp.tool()
+@mcp.tool(annotations=_ann("GitHub PR'ını denetle", True))
 def kalibre_pr_denetle(pr_url: str) -> str:
     """GitHub'daki açık bir PR'ı (ör. https://github.com/sahip/depo/pull/12) indirip denetler.
     Ortamda GITHUB_TOKEN varsa kullanılır; yoksa GitHub'ın saatlik anonim istek sınırı geçerlidir."""

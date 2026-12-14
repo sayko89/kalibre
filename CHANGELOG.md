@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.3 (2026-12-14)
+
+- All three tools now declare MCP tool annotations: read-only, non-destructive and idempotent. Only `kalibre_pr_denetle` is marked open-world, because it calls the GitHub API.
+- `kalibre_yerel_denetle` rejects a base-branch name that git could read as an option (for example `--output=file`), so the tool cannot be made to write files.
+- New tests call each tool through the MCP server (the GitHub call is replaced by a fake response).
+- Minimum `mcp` version raised to 1.24, the oldest release that installs and works with current pydantic versions.
+
 ## 0.1.2 (2026-12-11)
 
 Changes come from a comparison with an independent LLM-based mismatch detector (NC State, gpt-oss-20b) on the same AIDev pull requests, followed by manual review of every pull request Kalibre flagged.

@@ -46,6 +46,8 @@ Sonra ajana şunu yazman yeterli: *"https://github.com/apache/arrow/pull/48984 P
 | `kalibre_denetle` | Verilen açıklamayı verilen diff ya da dosya listesiyle karşılaştırır |
 | `kalibre_pr_denetle` | GitHub'daki bir PR'ı indirip denetler (isteğe bağlı `GITHUB_TOKEN`) |
 
+Araçların hepsi salt okunurdur: dosyaları, depoyu ya da PR'ı değiştirmez. Bu, MCP araç işaretleriyle (`readOnlyHint`, `destructiveHint` vb.) ajanlara da bildirilir.
+
 ### 3. Komut satırı
 ```bash
 uvx --from kalibre-mcp kalibre-denetle https://github.com/apache/arrow/pull/48984

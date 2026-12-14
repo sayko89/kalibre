@@ -66,6 +66,8 @@ Add the same `mcpServers` block to `.cursor/mcp.json` in your project.
 
 ## Tools
 
+All tools are read-only: they do not modify files, repositories or pull requests. Each tool declares this through MCP tool annotations (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`).
+
 ### `kalibre_yerel_denetle`
 Compares a PR description with the local diff between a base branch and `HEAD`. Intended to be called by an agent right before it opens a pull request.
 

@@ -4,14 +4,14 @@ build-backend = "hatchling.build"
 
 [project]
 name = "kalibre-mcp"
-version = "0.1.2"
+version = "0.1.3"
 description = "MCP server that checks whether a coding agent's test claims in a pull-request description are backed by the diff"
 readme = "README.en.md"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "Safiye Özkan" }]
 requires-python = ">=3.10"
-dependencies = ["mcp>=1.9,<2"]
+dependencies = ["mcp>=1.24,<2"]
 keywords = ["mcp", "ai-agents", "coding-agents", "code-review", "pull-requests", "testing"]
 classifiers = [
   "Programming Language :: Python :: 3",
