@@ -136,7 +136,7 @@ If you could not run the tests, say so explicitly in the description.
 - The classifier is applied only to sentences selected by the rules; claims the rules miss are not detected.
 - The training set is small (150 sentences, single annotator) and has not yet been validated on independent data. Cross-validated AUC is 0.85.
 - CI results are not used, so Kalibre cannot tell whether tests actually run or pass, or whether they are meaningful.
-- Results are suggestions for review, not verdicts. Precision of `olasi_uyumsuzluk` is low: on a held-out random sample of 6,000 AIDev pull requests, 4 of the 12 flagged pull requests (33%, 95% CI 14-61%) were real mismatches in version 0.1.2. In the accompanying study, 15 of 29 manually inspected suspicious pull requests were confirmed with live GitHub data.
+- Results are suggestions for review, not verdicts. Precision of `olasi_uyumsuzluk` is low: on a held-out random sample of 6,000 AIDev pull requests, 3 of the 12 pull requests flagged by version 0.1.2 (25%, 95% CI 9-53%) were real mismatches. Later versions remove some false alarms from that sample, but the sample was then no longer held out. In the accompanying study, 15 of 29 manually inspected suspicious pull requests were confirmed with live GitHub data.
 - Remaining false alarms mostly come from sentences that mention tests without claiming new ones (task lists, references to existing tests or other pull requests, CI jobs) and from test directories that are not recognised (for example `t/` in git).
 
 ## Background

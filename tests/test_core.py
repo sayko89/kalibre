@@ -120,3 +120,11 @@ def test_alinti_satirlari_beyan_degil():
     govde = "Fixes the parser.\n\n> Original issue:\n> 5. Add tests covering the empty input case.\n"
     r = core.run(govde, "src/parser.py")
     assert r["sonuc"]["seviye"] == "beyan_yok"
+
+
+# --- 0.1.5 ---
+def test_sonraki_adimlar_bolumu_beyan_degil():
+    govde = "## Summary\nFixed the parser.\n\n### Next Steps\n- Add comprehensive test coverage for all services\n"
+    assert core.run(govde, "src/parser.py")["sonuc"]["seviye"] == "beyan_yok"
+    govde2 = "## Summary\nAdded unit tests for the parser.\n\n**TODO:**\n- Document the API\n"
+    assert core.run(govde2, "src/parser.py")["sonuc"]["seviye"] == "olasi_uyumsuzluk"

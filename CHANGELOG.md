@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.5 (2026-12-17)
+
+- Sentences under planning headings ("Next steps", "TODO", "Future work", "Follow-up", "Remaining work", "Out of scope", "Roadmap", "Not yet implemented") are no longer read as claims: they describe work still to do. Headings can be Markdown headings or bold lines. Inspired by PRTruth's section-based reading of PR descriptions.
+- Effect on the 15,874 sample pull requests: one `olasi_uyumsuzluk` flag is removed (a "Next Steps" item that the author re-labelled as a false alarm during adjudication), and four pull requests move from supported or weak evidence to "no claim".
+
 ## 0.1.4 (2026-12-17)
 
 Two rules adapted from [PRTruth](https://github.com/eissasoubhi/PRTruth) (MIT), an evidence-based PR claim checker:
@@ -32,7 +37,7 @@ Fixes:
 - Windows line endings are normalised before parsing (the web interface could join lines that started with `>`).
 - The web interface no longer fails on words such as "constructor" in a description.
 
-Evaluation on a held-out random sample of 6,000 AIDev pull requests (not used to write these rules): `olasi_uyumsuzluk` flags fell from 15 to 12, all 4 real mismatches were kept, and of the 3 removed flags one was a false alarm and two were uncertain (all three have Rust tests inside source files). Decisions come from a blind review: Claude (with diffs), ChatGPT and Gemini (file lists only), with disagreements resolved by the author. Four pull requests moved from supported/weak to "no claim"; two or three of these were genuine claims that the new exclusions now miss. The Python package and the web interface give identical results on 1,446 pull requests. The 150 hand-labelled sentences give the same predictions as in 0.1.1.
+Evaluation on a held-out random sample of 6,000 AIDev pull requests (not used to write these rules): `olasi_uyumsuzluk` flags fell from 15 to 12, all 3 real mismatches were kept (after adjudication), and of the 3 removed flags one was a false alarm and two were uncertain (all three have Rust tests inside source files). Decisions come from a blind review: Claude (with diffs), ChatGPT and Gemini (file lists only), with disagreements resolved by the author. Four pull requests moved from supported/weak to "no claim"; two or three of these were genuine claims that the new exclusions now miss. The Python package and the web interface give identical results on 1,446 pull requests. The 150 hand-labelled sentences give the same predictions as in 0.1.1.
 
 ## 0.1.1 (2026-12-11)
 
