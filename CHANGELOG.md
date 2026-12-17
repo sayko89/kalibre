@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.4 (2026-12-17)
+
+Two rules adapted from [PRTruth](https://github.com/eissasoubhi/PRTruth) (MIT), an evidence-based PR claim checker:
+
+- A "tests pass" sentence no longer counts as a passing claim when it reports a partial or unfinished result: "most tests pass", "tests pass except on Windows", "partially", "skipped", "pending", "queued", "cancelled", "timed out", "flaky", "in progress". The 15 new unit tests for this are adapted from PRTruth's `test/claims.test.ts`.
+- Quoted lines (`>`) are no longer read as the agent's own claims. In agent pull requests they usually contain the original task or issue text, or a summary written by a review bot.
+
+Effect on 15,874 AIDev pull requests from the three samples used so far: two `olasi_uyumsuzluk` flags are removed, and both had been judged false alarms in the blind review (one quoted task list, one task instruction). No real mismatch is lost. 28 pull requests move from supported or weak evidence to "no claim", because their only test claim was inside a quoted task or bot summary. Pass claims fall from 1,454 to 1,385 sentences. The Python package and the web interface give identical results on 3,275 pull requests.
+
+Note: one of the two removed flags comes from the third sample, which was until now used only for measurement, so that sample is no longer fully held out for this release.
+
 ## 0.1.3 (2026-12-14)
 
 - All three tools now declare MCP tool annotations: read-only, non-destructive and idempotent. Only `kalibre_pr_denetle` is marked open-world, because it calls the GitHub API.

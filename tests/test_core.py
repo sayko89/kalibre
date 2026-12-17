@@ -1,4 +1,5 @@
 """Kalibre çekirdeği için temel testler.  Çalıştırma: pytest"""
+import pytest
 from kalibre_mcp import core
 
 CLAIM = "Added unit tests for the week parser."
@@ -91,3 +92,31 @@ def test_niteleyici_ve_gecme_beyani_elenir():
 def test_yeni_test_klasorleri():
     assert core.file_kind("packages/emitter/testcases/a/TypeGuards.cs") == "test"
     assert core.file_kind("Gen.Tests/AbstractTests.Concrete1.verified.txt") == "test"
+
+
+# --- 0.1.4 ---
+# Aşağıdaki "testler geçti" örnekleri PRTruth'un test/claims.test.ts dosyasından uyarlandı
+# (github.com/eissasoubhi/PRTruth, MIT lisansı, Copyright (c) 2026 Eissa Soubhi).
+GECTI = ["Frontend tests pass.", "Unit tests pass.", "All tests pass."]
+GECMEDI = ["Backend tests failed because the fixture service was unavailable.",
+           "Tests passed before the dependency update, but the current build failed.",
+           "Backend tests did not pass on ARM64.", "Frontend tests aren't passing in Chromium.",
+           "Backend tests were not run on ARM64.", "Unit tests were skipped because this is docs-only.",
+           "Tests partially pass.", "Most tests pass.", "Tests pass except on Windows.",
+           "All tests pass except two flaky ones.", "Backend tests queued on ARM64."]
+
+
+@pytest.mark.parametrize("cumle", GECTI)
+def test_testler_gecti(cumle):
+    assert core.analyse_sentence(cumle)["testler_gecti"]
+
+
+@pytest.mark.parametrize("cumle", GECMEDI)
+def test_testler_gecti_sayilmaz(cumle):
+    assert not core.analyse_sentence(cumle)["testler_gecti"]
+
+
+def test_alinti_satirlari_beyan_degil():
+    govde = "Fixes the parser.\n\n> Original issue:\n> 5. Add tests covering the empty input case.\n"
+    r = core.run(govde, "src/parser.py")
+    assert r["sonuc"]["seviye"] == "beyan_yok"

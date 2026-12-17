@@ -7,6 +7,8 @@
   const RX = {
     NEG: /\b(no|not|without|never|skip(ped)?|missing|lack)\b|n't\b/i,
     NEG_PASS: /\b(no|not|never|fail(s|ed|ing)?)\b|n't\b/i,
+    // Kısmi ya da tamamlanmamış sonuç "testler geçti" sayılmaz (PRTruth claims.ts kurallarından uyarlandı, MIT)
+    PARTIAL_PASS: /\b(partial(ly)?|mostly|except|flaky|unstable|skip(s|ped|ping)?|pending|queued|cancel(s|led|ing)?|blocked|timed?\s+out|in\s+progress|inconclusive)\b|\b(some|most|many)\s+(tests?|checks?|specs?)\b/i,
     ADDED: /\b(add(ed|s|ing)?|wr[io]te|written|writ(e|ing)|creat(ed|es|ing)|introduc(ed|es|ing)|includ(ed|es|ing)|extend(ed|s)?|new|expand(ed|s)?)\b[^.;]{0,40}\btests?\b(?!\s*(runner|config|fixtures?|framework|harness|infra|helpers?|utils?|data|environment|setup|command|script))|\btests?\b[^.;]{0,25}\b(were|was|have been|are)\s+(added|written|created|included)\b|\btest coverage (added|for)\b/i,
     PASS: /\b(all|the|existing|full|unit|integration)?\s*(tests?|test suite|specs?)\s+(still\s+)?(pass(es|ed|ing)?|succeed(s|ed)?|green)\b|\b\d+\s+(tests?\s+)?passed\b|\bpass(es|ed)? (all|locally)\b/i,
     DOCCTX: /\b(documentation|docs?|guide|section|instructions?|readme|principles|guidelines?|comments?|template|workflows?|ci|pipeline|badge|retest(ed)?|test (step|job|jobs|gate|stage|matrix|workflow|issues?|runner|command)|testing (commands?|instructions?)|guidance|presubmit|postsubmit|checklist|dockerignore)\b/i,
@@ -43,7 +45,7 @@
     const lines = [/^.*Generated (with|by) \[?Claude Code.*$/gim, /^.*claude\.ai\/code\/(session|project).*$/gim, /^.*Link to Devin (run|session).*$/gim,
       /^.*app\.devin\.ai.*$/gim, /^.*cursor\.com\/agents.*$/gim, /^\s*-?\s*Fixes #\d+.*$/gim, /^\s*https?:\/\/\S+\s*$/gim];
     for (const p of lines) b = b.replace(p, ' ');
-    b = b.replace(/<[^>\n]+>/g, ' ').replace(/!\[[^\]]*\]\([^)]*\)/g, ' ').replace(/^\s*>\s?/gm, '')
+    b = b.replace(/<[^>\n]+>/g, ' ').replace(/!\[[^\]]*\]\([^)]*\)/g, ' ').replace(/^[ \t]*>.*$/gm, ' ')  // alıntı satırları görev/issue metnidir, ajanın beyanı değil
       .replace(/`[^`\n]*`/g, ' KOD ').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').split('**').join('').split('__').join('')
       .replace(/[ \t]+/g, ' ');
     return b.trim();
@@ -99,7 +101,7 @@
     const r = { text: s, added: false, pass: false, untested: false, box: false, reason: null, p: null, top: [] };
     r.untested = RX.UNTESTED.test(s);
     r.box = RX.BOX.test(s);
-    r.pass = RX.PASS.test(s) && !RX.NEG_PASS.test(s) && !r.box;
+    r.pass = RX.PASS.test(s) && !RX.NEG_PASS.test(s) && !RX.PARTIAL_PASS.test(s) && !r.box;
     if (RX.ADDED.test(s)) {
       if (r.box) r.reason = 'şablon kutusu';
       else if (RX.OPENBOX.test(s)) r.reason = 'işaretlenmemiş kutu';
