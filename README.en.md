@@ -1,11 +1,29 @@
+<div align="center">
+
 # kalibre-mcp
 
-[![PyPI](https://img.shields.io/pypi/v/kalibre-mcp)](https://pypi.org/project/kalibre-mcp/)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](https://github.com/sayko89/kalibre/blob/main/LICENSE)
+**A coding agent says "added tests". Did it?**
 
-A Model Context Protocol (MCP) server that checks whether the test claims in a pull-request description are supported by the pull request's diff.
+An MCP server that checks whether the test claims in a pull-request description are supported by the pull request's diff.
+
+[![PyPI](https://img.shields.io/pypi/v/kalibre-mcp?color=1764d8)](https://pypi.org/project/kalibre-mcp/)
+[![Python](https://img.shields.io/badge/python-3.10%2B-1764d8)](https://pypi.org/project/kalibre-mcp/)
+[![MCP](https://img.shields.io/badge/MCP-server-0b1b24)](https://modelcontextprotocol.io)
+[![License: MIT](https://img.shields.io/badge/license-MIT-6b8591)](https://github.com/sayko89/kalibre/blob/main/LICENSE)
+
+</div>
 
 Coding agents often write statements such as "Added unit tests for the parser" in their PR descriptions. Kalibre extracts these claims and compares them with the changed test files, added assertions and inline tests in the diff, so that an agent (or a reviewer) can catch descriptions that claim work the code does not contain.
+
+![How Kalibre works: the description is cleaned, rules and a classifier find test claims, the diff is searched for evidence, and a result is given](https://raw.githubusercontent.com/sayko89/kalibre/main/docs/images/kalibre_flow.png)
+
+## Quick start
+
+```bash
+claude mcp add kalibre -- uvx kalibre-mcp
+```
+
+Then ask your agent: *"Check https://github.com/apache/arrow/pull/48984 with Kalibre."*
 
 ## Features
 
@@ -93,6 +111,9 @@ Fetches a pull request from GitHub and checks its description against its diff.
 | `pr_url` | string | URL of the pull request, e.g. `https://github.com/owner/repo/pull/123` |
 
 ### Result levels
+
+![Kalibre web interface showing a possible mismatch for apache/arrow #48984](https://raw.githubusercontent.com/sayko89/kalibre/main/docs/images/kalibre_arayuz.png)
+
 
 | Level | Meaning |
 |---|---|

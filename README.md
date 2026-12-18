@@ -1,8 +1,20 @@
+<div align="center">
+
 # Kalibre
 
-**Kodlama ajanlarının PR açıklamalarındaki test beyanlarını kaynak kodla karşılaştıran denetim aracı.**
+**Kodlama ajanı "test ekledim" diyor. Gerçekten eklemiş mi?**
 
-Bir yapay zekâ kodlama ajanı pull request açıklamasına "Added unit tests for …" yazdığında bu gerçekten doğru mu? Kalibre açıklamadaki test beyanlarını (*test ekledim*, *test etmedim*, *testler geçti*) bulur, PR'ın diff'indeki test dosyaları ve eklenen assert satırlarıyla karşılaştırır ve olası uyumsuzlukları gösterir.
+Kalibre, yapay zekâ kodlama ajanlarının PR açıklamalarındaki test beyanlarını bulur ve diff'teki test dosyaları ve assert satırlarıyla karşılaştırır.
+
+[![PyPI](https://img.shields.io/pypi/v/kalibre-mcp?color=1764d8&label=PyPI)](https://pypi.org/project/kalibre-mcp/)
+[![Python](https://img.shields.io/badge/python-3.10%2B-1764d8)](https://pypi.org/project/kalibre-mcp/)
+[![MCP](https://img.shields.io/badge/MCP-sunucu-0b1b24)](https://modelcontextprotocol.io)
+[![Testler](https://img.shields.io/badge/testler-39%20ge%C3%A7iyor-1d7a4f)](tests/)
+[![Lisans: MIT](https://img.shields.io/badge/lisans-MIT-6b8591)](LICENSE)
+
+[Hızlı başlangıç](#kullanım) · [Nasıl çalışır?](#nasıl-çalışır) · [Sonuçlar](#araştırmadan-sayılar) · [Geri bildirim](#geri-bildirim-modeli-birlikte-geliştirelim) · [English](README.en.md)
+
+</div>
 
 ![Kalibre arayüzü: apache/arrow #48984 için "Olası uyumsuzluk" sonucu](docs/images/kalibre_arayuz.png)
 
@@ -10,10 +22,20 @@ Kalibre, Samsun Üniversitesi Yazılım Mühendisliği **Veri Madenciliği** der
 
 ## Nasıl çalışır?
 
+![Kalibre akışı: açıklama temizlenir, kurallar ve sınıflandırıcı beyanı bulur, diff'te kanıt aranır, sonuç verilir](docs/images/kalibre_akis.png)
+
 1. **Beyanı bul.** Açıklama temizlenir ve cümlelere bölünür. Kurallar "test ekledim" kalıplarını arar; olumsuz, gelecek zaman, doküman ya da CI bağlamındaki cümleleri ve işaretlenmemiş kutuları eler.
 2. **Beyanı süz.** Kuralların işaretlediği cümleler, 150 elle etiketli cümleyle eğitilmiş bir metin sınıflandırıcısından geçer (kelime ve karakter n-gram TF-IDF + lojistik regresyon; AUC 0,85).
 3. **Kanıtla karşılaştır.** Değişen dosyalar test dosyası kurallarıyla, eklenen satırlar assert kalıplarıyla ve Rust, Go, Zig gibi dillerdeki satır içi test işaretleriyle taranır.
-4. **Sonuç.** *Destekleniyor*, *Zayıf kanıt*, *Olası uyumsuzluk: kontrol et*, *Boş PR* ya da *Beyan yok*.
+4. **Sonuç ver.**
+
+| Sonuç | Anlamı | Ne yapmalı? |
+|---|---|---|
+| **Destekleniyor** | Beyan edilen testler diff'te var ve assert içeriyor | Testlerin anlamlı olup olmadığına göz at |
+| **Zayıf kanıt** | Test dosyası var ama assert yok ya da yalnızca alt modül değişmiş | Test dosyasını aç ve neyi doğruladığına bak |
+| **Olası uyumsuzluk** | "Test ekledim" deniyor ama hiçbir test değişikliği yok | Birleştirmeden önce testlerin nerede olduğunu sor |
+| **Beyan yok** | Açıklamada test ekleme iddiası yok | Kalibre'nin söyleyeceği bir şey yok |
+| **Boş PR / Kanıt yok** | Hiç dosya değişmemiş ya da diff verilmemiş | Diff ekle; PR boşsa iddialar karşılıksızdır |
 
 > Sonuç bir hüküm değil, **inceleme önerisidir.** Araştırmada elle incelenen 29 şüpheli vakanın 15'i canlı GitHub verisiyle doğrulanmış gerçek çelişkiydi. Daha önce hiç kullanılmamış 6.000 PR'lık rastgele bir örnekte 0.1.2 sürümünün işaretlediği 12 PR'ın 3'ü gerçek uyumsuzluktu (%25); yani "olası uyumsuzluk" mutlaka elle kontrol edilmeli. Değişiklikler için [CHANGELOG.md](CHANGELOG.md).
 
@@ -58,6 +80,18 @@ uvx --from kalibre-mcp kalibre-denetle --aciklama aciklama.md --diff degisiklik.
 Depoyu indirerek çalıştırma, demo betikleri ve ayrıntılar: [`mcp/README.md`](mcp/README.md).
 
 ![MCP demo çıktısı](docs/images/kalibre_mcp_demo.png)
+
+## Araştırmadan sayılar
+
+| | |
+|---|---|
+| İncelenen ajan PR'ı | **332.406** (AIDev, kapanmış PR'lar) |
+| Elle etiketlenen cümle | **150** |
+| Beyan sınıflandırıcısı | AUC **0,85** (10 katlı × 20 çapraz doğrulama); kesinlik kurallarla 0,65 → modelle 0,79 |
+| Canlı GitHub ile doğrulanan şüpheli vaka | 29 vakanın **15'i** gerçek çelişki |
+| Yeni örneklemde "olası uyumsuzluk" kesinliği | 12 işaretin **3'ü** gerçek (%25, %95 GA %9–53) |
+| Hız | PR başına yaklaşık **6 ms** (LLM tabanlı bir dedektörde yaklaşık 4,8 sn) |
+| Python ve tarayıcı sürümlerinin tutarlılığı | 3.986 PR'da birebir aynı sonuç |
 
 ## Geri bildirim: modeli birlikte geliştirelim
 
