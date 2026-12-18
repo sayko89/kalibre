@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.6 (2026-12-18)
+
+- Documentation only: new PyPI description with a flow diagram, a screenshot of the web interface and a quick-start section. No change to rules, model or tools.
+
 ## 0.1.5 (2026-12-17)
 
 - Sentences under planning headings ("Next steps", "TODO", "Future work", "Follow-up", "Remaining work", "Out of scope", "Roadmap", "Not yet implemented") are no longer read as claims: they describe work still to do. Headings can be Markdown headings or bold lines. Inspired by PRTruth's section-based reading of PR descriptions.
