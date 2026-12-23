@@ -311,7 +311,8 @@ $('fetchpr').addEventListener('click', async () => {
   $('status').textContent = 'GitHub\'dan çekiliyor…';
   try {
     const r = await fetch('api/pr?url=' + encodeURIComponent(u)); const j = await r.json().catch(() => null);
-    if (!r.ok || !j || j.error) throw new Error(j && j.error ? j.error : 'yerel sunucu yok');
+    if (!j) throw new Error('yerel sunucu yok');
+    if (!r.ok || j.error) { $('status').textContent = 'GitHub’dan çekilemedi (' + (j.error || r.status) + '). Adresi kontrol et ya da “Açıklama ve diff yapıştır” sekmesini kullan.'; return; }
     $('desc').value = j.body; $('ev').value = j.diff;
     analyse({ note: 'GitHub\'dan çekildi: ' + j.title + ' (' + j.n_files + ' dosya)', url: u });
   } catch (e) { $('status').textContent = 'Çekilemedi (' + e.message + '). Bu özellik yalnızca yerel sürümde çalışır; “Açıklama ve diff yapıştır” sekmesini kullanabilirsin.'; }
